@@ -336,5 +336,34 @@ $('moveHouse101').onclick=()=>{openingMode='edit';if(panMode)$('pan').click();mo
 svg.addEventListener('pointerup',()=>{if(openingMode==='door'||openingMode==='window'){openingMode='edit';toolSet101('edit');}},true);
 
 svg.style.touchAction='none';svg.style.userSelect='none';
+
+// V10.4.2: dedicated building drag, independent of room and yard handlers.
+let houseDrag105=null;
+window.addEventListener('pointerdown',e=>{
+ if(tool101!=='house'||!svg.contains(e.target)||e.button!==0||!mapping)return;
+ let p=point(e),h=house(),x=(p.x-mapping.x)/mapping.scale,y=(p.y-mapping.y)/mapping.scale;
+ if(x<0||y<0||x>h.w||y>h.h)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ houseDrag105={id:e.pointerId,p,scale:mapping.scale,h,before:snapshot(),ok:true,changed:false};
+ svg.setPointerCapture(e.pointerId);svg.style.cursor='grabbing';
+},true);
+window.addEventListener('pointermove',e=>{
+ let d=houseDrag105;if(!d||e.pointerId!==d.id)return;
+ e.preventDefault();e.stopImmediatePropagation();let p=point(e);
+ let a={...d.h,x:Math.min(Math.max(0,cfg.tanahP-d.h.w),Math.max(0,r2(d.h.x+(p.x-d.p.x)/d.scale))),y:Math.min(Math.max(0,cfg.tanahL-d.h.h),Math.max(0,r2(d.h.y+(p.y-d.p.y)/d.scale)))};
+ d.changed=a.x!==d.h.x||a.y!==d.h.y;d.ok=yardValid(a,true);
+ $('siteX').value=a.x;$('siteY').value=a.y;renderFloor();
+ if(!d.ok){let g=rect(svg,mapping.x,mapping.y,a.w*mapping.scale,a.h*mapping.scale,'none','#c33',3);g.setAttribute('pointer-events','none');}
+ msg(!d.ok?'Bangunan bertabrakan dengan objek halaman. Geser ke posisi kosong.':`Posisi bangunan: kiri ${a.x} m, atas ${a.y} m.`);
+},true);
+for(let ev of ['pointerup','pointercancel'])window.addEventListener(ev,e=>{
+ let d=houseDrag105;if(!d||e.pointerId!==d.id)return;e.stopImmediatePropagation();houseDrag105=null;
+ if(ev==='pointercancel'||!d.ok)restoreSnap(d.before);else if(d.changed){history.push(d.before);future=[];}
+ if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
+ renderFloor();autosave();svg.style.cursor='grab';
+ if(!d.ok)msg('Posisi dikembalikan karena bertabrakan dengan halaman.');
+},true);
+$('moveHouse101').onclick=()=>{openingMode='edit';if(panMode)$('pan').click();mode(false);toolSet101('house');msg('Klik dan tahan bagian bangunan, lalu geser.');};
+
 let saved=null;try{saved=localStorage.getItem('svarna-layout-v10-manual0-auto')}catch(e){}generate();blank10();if(saved)try{restore(JSON.parse(saved))}catch(e){}updateLink();
 </script></body></html>

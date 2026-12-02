@@ -294,7 +294,7 @@ const eps103=1e-7;
 function pieces103(r){return r.shape103?.length?r.shape103.map(a=>({x:r.x+a.x,y:r.y+a.y,w:a.w,h:a.h})):[{x:r.x,y:r.y,w:r.w,h:r.h}];}
 function overlap103(a,b){return a.x<b.x+b.w-eps103&&a.x+a.w>b.x+eps103&&a.y<b.y+b.h-eps103&&a.y+a.h>b.y+eps103;}
 function subtract103(a,b){if(!overlap103(a,b))return [a];let l=Math.max(a.x,b.x),t=Math.max(a.y,b.y),r=Math.min(a.x+a.w,b.x+b.w),d=Math.min(a.y+a.h,b.y+b.h);return [{x:a.x,y:a.y,w:a.w,h:t-a.y},{x:a.x,y:d,w:a.w,h:a.y+a.h-d},{x:a.x,y:t,w:l-a.x,h:d-t},{x:r,y:t,w:a.x+a.w-r,h:d-t}].filter(q=>q.w>eps103&&q.h>eps103);}
-function area103(ps){return ps.reduce((s,a)=>s+yardArea112(a),0)}
+function area103(ps){return ps.reduce((s,a)=>s+a.w*a.h,0)}
 function connected103(ps){if(!ps.length)return false;let seen=new Set([0]);for(let i=0;i<ps.length;i++)for(let j of [...seen])for(let k=0;k<ps.length;k++){let a=ps[j],b=ps[k];if((Math.abs(a.x+a.w-b.x)<eps103||Math.abs(b.x+b.w-a.x)<eps103)&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>eps103||(Math.abs(a.y+a.h-b.y)<eps103||Math.abs(b.y+b.h-a.y)<eps103)&&Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>eps103)seen.add(k);}return seen.size===ps.length;}
 function edges103(ps){let xs=[...new Set(ps.flatMap(a=>[a.x,a.x+a.w]))].sort((a,b)=>a-b),ys=[...new Set(ps.flatMap(a=>[a.y,a.y+a.h]))].sort((a,b)=>a-b),out=[];let at=(i,j)=>i>=0&&j>=0&&i<xs.length-1&&j<ys.length-1&&ps.some(a=>xs[i]+eps103>=a.x&&xs[i+1]<=a.x+a.w+eps103&&ys[j]+eps103>=a.y&&ys[j+1]<=a.y+a.h+eps103);for(let j=0;j<ys.length;j++)for(let i=0;i<xs.length-1;){if(at(i,j)===at(i,j-1)){i++;continue}let a=i++,s=at(a,j);while(i<xs.length-1&&at(i,j)!==at(i,j-1)&&at(i,j)===s)i++;out.push([xs[a],ys[j],xs[i],ys[j]]);}for(let i=0;i<xs.length;i++)for(let j=0;j<ys.length-1;){if(at(i,j)===at(i-1,j)){j++;continue}let a=j++,s=at(i,a);while(j<ys.length-1&&at(i,j)!==at(i-1,j)&&at(i,j)===s)j++;out.push([xs[i],ys[a],xs[i],ys[j]]);}return out;}
 const valid103=valid;valid=function(r,rs=current()){if(!r.shape103&&!rs.some(q=>q.shape103))return valid103(r,rs);let ps=pieces103(r);return r.w>=.8&&r.h>=.8&&connected103(ps)&&ps.every(a=>a.x>=-eps103&&a.y>=-eps103&&a.x+a.w<=cfg.L+eps103&&a.y+a.h<=cfg.W+eps103&&inside9(a,footprint)&&!rs.some(q=>q.id!==r.id&&pieces103(q).some(b=>overlap103(a,b))));};
@@ -470,7 +470,7 @@ window.addEventListener('pointerdown',e=>{if(!svg.contains(e.target)||!mapping||
 const apply111=$('apply102').onclick;$('apply102').onclick=()=>{let a=selected102();if(a?.o.kind==='passage'){change102(q=>{q.w=+$('v10width').value/100;q.h=+$('v10height').value/100;q.leaves=1;q.main=false;});pick106(a.o);}else apply111();};
 
 
-// V10.5.10: yard shape and magnetic placement.
+// V10.5.11: yard shape and magnetic placement.
 function yardPieces112(a){return a.shape112?.length?a.shape112.map(p=>({x:a.x+p.x,y:a.y+p.y,w:p.w,h:p.h})):[{x:a.x,y:a.y,w:a.w,h:a.h}];}
 function yardArea112(a){return area103(yardPieces112(a));}
 function yardOverlap112(a,b){return yardPieces112(a).some(p=>yardPieces112(b).some(q=>overlap103(p,q)));}
@@ -489,5 +489,13 @@ $('yardApply').onclick=()=>{let a=yard.find(a=>a.id===yardSelected);if(!a)return
 $('yardRotate').onclick=()=>{let a=yard.find(a=>a.id===yardSelected);if(!a)return;let b={...a,w:a.h,h:a.w};if(a.shape112)b.shape112=a.shape112.map(p=>({x:a.h-p.y-p.h,y:p.x,w:p.h,h:p.w}));yardChange(snapYard112(b));};
 const yr112=renderFloor;renderFloor=function(){yr112();ybtn112.hidden=!yard.some(a=>a.id===yardSelected&&a.type==='Taman');};
 
+// V10.5.11: one building control and explicit yard dimensions.
+$('centerHouse').style.display='none';
+const yardEdit113=$('yardEdit');
+const yardStyle113=document.createElement('style');yardStyle113.textContent='#yardEdit:not([hidden]){display:block!important} #yardEdit[hidden]{display:none!important} #yardEdit .fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px} #yardEdit input{display:block!important;width:100%;box-sizing:border-box} #yardEdit label{display:block!important}';document.head.append(yardStyle113);
+const yardTitle113=document.createElement('h4');yardTitle113.textContent='Ukuran & posisi objek (m)';yardEdit113.prepend(yardTitle113);
+$('yardApply').textContent='Terapkan ukuran';
+const yardRender113=renderFloor;renderFloor=function(){yardRender113();let a=yard.find(q=>q.id===yardSelected);yardEdit113.hidden=!a;if(a){yardTitle113.textContent='Ukuran & posisi '+a.type.toLowerCase();}};
+const apply113=$('yardApply').onclick;$('yardApply').onclick=()=>{let w=+$('yw').value,h=+$('yh').value;if(!Number.isFinite(w)||!Number.isFinite(h)||w<.3||h<.3){yardNote110.textContent='Panjang dan lebar minimal 0,3 m.';return;}apply113();};
 let saved=null;try{saved=localStorage.getItem('svarna-layout-v10-manual0-auto')}catch(e){}generate();blank10();msg('Tambahkan ruangan secara manual.');if(saved)try{restore(JSON.parse(saved))}catch(e){}updateLink();
 </script></body></html>

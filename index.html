@@ -326,7 +326,7 @@ let drag104=null;
 const root104=host101.parentElement.parentElement;
 function geometry104(r,q){let a={...r,...q};if(r.shape103){let sx=q.w/r.w,sy=q.h/r.h;a.shape103=r.shape103.map(p=>({x:p.x*sx,y:p.y*sy,w:p.w*sx,h:p.h*sy}));}return a;}
 function pair104(x,y){let rs=current().filter(r=>!r.locked&&!r.shape103&&r.type!=='Tangga'&&!r.openings?.length&&r.door==='none'&&!r.windows);for(let a of rs)for(let b of rs){if(a===b)continue;if(Math.abs(a.x+a.w-b.x)<.001&&Math.abs(a.y-b.y)<.001&&Math.abs(a.h-b.h)<.001&&Math.abs(x-b.x)<.13&&y>a.y+.2&&y<a.y+a.h-.2)return {a,b,axis:'x'};if(Math.abs(a.y+a.h-b.y)<.001&&Math.abs(a.x-b.x)<.001&&Math.abs(a.w-b.w)<.001&&Math.abs(y-b.y)<.13&&x>a.x+.2&&x<a.x+a.w-.2)return {a,b,axis:'y'};}return null;}
-// V10.5.30: coalesce drag events, flush last pointer before release.
+// V10.5.31: coalesce drag events, flush last pointer before release.
 let pending124=null,frame124=0,replay124=false;
 function flush124(){if(frame124)cancelAnimationFrame(frame124);frame124=0;let e=pending124;pending124=null;if(!e)return;replay124=true;try{e.target.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,buttons:e.buttons,pointerType:e.pointerType}));}finally{replay124=false;}}
 window.addEventListener('pointermove',e=>{if(replay124||!(drag104||houseDrag105||yardDrag))return;e.stopImmediatePropagation();e.preventDefault();pending124={target:svg,pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,buttons:e.buttons,pointerType:e.pointerType};if(!frame124)frame124=requestAnimationFrame(flush124);},true);
@@ -422,7 +422,7 @@ function mode106(m){if(panMode)$('pan').click();mode(false);toolSet101('edit');o
 for(let [id,m] of [['v10edit','edit'],['v10door','door'],['v10window','window'],['v10delete','delete']])$(id).onclick=()=>{mode106(m);if(m==='door'||m==='window'){pick102=null;$('v10width').value=m==='door'?90:120;$('v10height').value=m==='door'?210:100;$('v10leaves').value='1';}};
 // V10.5.21: shared wall intervals, anchored to both room identities.
 function shared21(r,other){const out=[];for(const side of sides106(r)){const [x,y,u,v]=wall10(r,side);for(const ss of sides106(other)){const [a,b,c,d]=wall10(other,ss);if(!!u!==!!c||Math.abs(u?y-b:x-a)>1e-6)continue;const lo=Math.max(u?x:y,u?a:b),hi=Math.min(u?x+u:y+v,u?a+c:b+d);if(hi-lo>1e-6)out.push({side,lo,hi,hor:!!u,fixed:u?y:x,start:u?x:y});}}return out;}
-// V10.5.30: internal room edges adjoining unallocated building area.
+// V10.5.31: internal room edges adjoining unallocated building area.
 function emptyWall26(r){const out=[], rooms=current().flatMap(q=>pieces103(q)), building=housePieces112(), inside=(ps,x,y)=>ps.some(p=>x>p.x+1e-7&&x<p.x+p.w-1e-7&&y>p.y+1e-7&&y<p.y+p.h-1e-7);for(const side of sides106(r)){const [x,y,u,v]=wall10(r,side),hor=!!u,start=hor?x:y,end=start+u+v,fixed=hor?y:x;if(end-start<1e-6)continue;const cuts=[start,end];for(const p of [...rooms,...building])for(const a of hor?[p.x,p.x+p.w]:[p.y,p.y+p.h])if(a>start&&a<end)cuts.push(a);cuts.sort((a,b)=>a-b);for(let i=1;i<cuts.length;i++){const lo=cuts[i-1],hi=cuts[i];if(hi-lo<1e-6)continue;const t=(lo+hi)/2;const valid=[-1,1].some(sign=>{const a=hor?t:fixed+sign*.001,b=hor?fixed+sign*.001:t;return inside(building,a,b)&&!inside(rooms,a,b);});if(!valid)continue;const last=out[out.length-1];if(last&&last.side===side&&Math.abs(last.hi-lo)<1e-6)last.hi=hi;else out.push({side,lo,hi,hor,fixed,start});}}return out;}
 function interval21(r,o){if(o.empty26)return emptyWall26(r).find(z=>z.side===o.side&&z.start+o.t>=z.lo-1e-6&&z.start+o.t<=z.hi+1e-6)||null;const other=current().find(q=>q.id===o.peer21);if(!other)return null;return shared21(r,other).find(z=>z.side===o.side)||null;}
 function coords21(r,o){const z=interval21(r,o);return z?{x:z.hor?(z.lo+z.hi)/2:z.fixed,y:z.hor?z.fixed:(z.lo+z.hi)/2,hor:z.hor,len:z.hi-z.lo}:null;}
@@ -472,7 +472,7 @@ window.addEventListener('pointerdown',e=>{if(!yardMode||!svg.contains(e.target)|
 
 // V10.5.9: wall passage without door leaf.
 const passageType=document.createElement('select');passageType.id='openingType111';
-passageType.innerHTML='<option value="edit">Pilih / geser</option><option value="door">Tambah pintu</option><option value="window">Tambah jendela</option><option value="passage">Bukaan tanpa pintu</option><option value="walladd27">Tambahkan sekat</option><option value="openwall">Hilangkan sekat</option><option value="partialwall">Hilangkan sebagian sekat</option><option value="restore29">Kembalikan sekat</option><option value="delete">Hapus pintu / jendela</option>';
+passageType.innerHTML='<option value="edit">Pilih / geser</option><option value="door">Tambah pintu</option><option value="window">Tambah jendela</option><option value="passage">Bukaan tanpa pintu</option><option value="openwall">Hilangkan sekat</option><option value="partialwall">Hilangkan sebagian sekat</option><option value="restore29">Kembalikan sekat</option><option value="delete">Hapus pintu / jendela</option>';
 const passageLabel=document.createElement('label');passageLabel.textContent='Pilih tindakan';passageLabel.style.display='block';passageLabel.append(passageType);passageType.style.width='100%';
 $('v10door').parentElement.before(passageLabel);
 $('v10window').style.display='none';$('v10door').textContent='Pasang bukaan';
@@ -592,9 +592,9 @@ function roomLabel122(g,r,ps,m){let lines=[r.name];if($('dims').checked)lines.pu
 const save124=autosave;autosave=function(){if(!drag104&&!houseDrag105&&!yardDrag&&!drag101)save124();};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&openingMode!=='edit')mode106('edit');});
 
-// V10.5.30: independent internal partition segments, anchored to a room.
+// V10.5.31: independent internal partition segments, anchored to a room.
 let start27=null;
-const mode27=mode106;mode106=function(m){start27=null;mode27(m);if(m==='walladd27')$('v10note').textContent='Klik titik awal sekat.';if(m==='openwall')$('v10note').textContent='Klik sekat yang ingin dihilangkan.';if(m==='restore29')$('v10note').textContent='Klik bekas sekat yang ingin dikembalikan.';};
+const mode27=mode106;mode106=function(m){start27=null;mode27(m);if(m==='openwall')$('v10note').textContent='Klik sekat yang ingin dihilangkan.';if(m==='restore29')$('v10note').textContent='Klik bekas sekat yang ingin dikembalikan.';};
 $('v10door').style.display='none';
 passageType.onchange=()=>{let k=passageType.value;pick102=null;if(['door','window','passage','partialwall'].includes(k)){$('v10width').value=k==='door'?90:120;$('v10height').value=k==='window'?100:210;}passageFields111(k);mode106(k);};
 $('v10edit').addEventListener('click',()=>{passageType.value='edit';});
@@ -603,6 +603,6 @@ function walls27(){return current().flatMap(r=>(r.partitions27||[]).map(w=>({r,w
 function inside27(x,y){return footprintPieces118().some(p=>x>=p.x-1e-8&&x<=p.x+p.w+1e-8&&y>=p.y-1e-8&&y<=p.y+p.h+1e-8);}
 function internal27(a,b){let hor=a.y===b.y,lo=hor?Math.min(a.x,b.x):Math.min(a.y,b.y),hi=hor?Math.max(a.x,b.x):Math.max(a.y,b.y),fixed=hor?a.y:a.x;let cuts=[lo,hi];for(const p of footprintPieces118())for(const v of hor?[p.x,p.x+p.w]:[p.y,p.y+p.h])if(v>lo&&v<hi)cuts.push(v);cuts.sort((a,b)=>a-b);return hi-lo>=.1&&cuts.slice(1).every((v,i)=>{let t=(v+cuts[i])/2;return [-.002,.002].every(d=>inside27(hor?t:fixed+d,hor?fixed+d:t));});}
 const render27=renderFloor;renderFloor=function(){render27();if(!mapping)return;let {x,y,scale:s}=mapping;for(const a of walls27()){let el=line(svg,x+a.x*s,y+a.y*s,x+a.X*s,y+a.Y*s,'#274638',Math.max(3,wallSize()*s));if(el)el.setAttribute('pointer-events','none');}};
-window.addEventListener('pointerdown',e=>{if(!svg.contains(e.target)||!mapping||!['walladd27','walldel27'].includes(openingMode))return;e.preventDefault();e.stopImmediatePropagation();let p=point(e),x=(p.x-mapping.x)/mapping.scale,y=(p.y-mapping.y)/mapping.scale;if(openingMode==='walldel27'){let a=walls27().map(a=>({...a,d:a.y===a.Y?Math.hypot(y-a.y,Math.max(0,Math.min(a.x,a.X)-x,x-Math.max(a.x,a.X))):Math.hypot(x-a.x,Math.max(0,Math.min(a.y,a.Y)-y,y-Math.max(a.y,a.Y)))})).sort((a,b)=>a.d-b.d)[0];if(a&&a.d<.25){remember();a.r.partitions27=a.r.partitions27.filter(w=>w!==a.w);renderFloor();autosave();}return;}let q={x:Math.round(x*20)/20,y:Math.round(y*20)/20};if(!start27){start27=q;$('v10note').textContent='Klik titik akhir sekat.';return;}let a=start27;start27=null;if(Math.abs(q.x-a.x)>=Math.abs(q.y-a.y))q.y=a.y;else q.x=a.x;if(!internal27(a,q)||!current().length){$('v10note').textContent='Sekat harus berada di dalam bangunan dan minimal 10 cm. Tambahkan ruangan dahulu.';return;}let r=current().find(r=>r.id===selected)||current()[0];remember();(r.partitions27??=[]).push({x:a.x-r.x,y:a.y-r.y,X:q.x-r.x,Y:q.y-r.y});renderFloor();autosave();$('v10note').textContent='Sekat ditambahkan. Klik titik awal berikutnya.';},true);
+
 let saved=null;try{saved=localStorage.getItem('svarna-layout-v10-manual0-auto')}catch(e){}generate();blank10();msg('Tambahkan ruangan secara manual.');if(saved)try{restore(JSON.parse(saved))}catch(e){}updateLink();
 </script></body></html>
